@@ -1,0 +1,55 @@
+name: Build Windows Installer
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install PyInstaller
+        run: pip install pyinstaller
+
+      - name: Build EXE
+        run: pyinstaller --onefile --windowed --name excel_vault excel_vault.py
+
+      - name: Create Inno Setup Script
+        run: |
+          @"
+          [Setup]
+          AppName=Excel Vault
+          AppVersion=1.0
+          DefaultDirName={autopf}\ExcelVault
+          DefaultGroupName=Excel Vault
+          OutputDir=installer
+          OutputBaseFilename=Excel_Vault_Setup
+          Compression=lzma
+          SolidCompression=yes
+
+          [Files]
+          Source: "dist\excel_vault.exe"; DestDir: "{app}"; Flags: ignoreversion
+
+          [Icons]
+          Name: "{group}\Excel Vault"; Filename: "{app}\excel_vault.exe"
+          Name: "{commondesktop}\Excel Vault"; Filename: "{app}\excel_vault.exe"
+          "@ | Out-File -FilePath setup.iss -Encoding ASCII
+
+      - name: Compile Setup.exe
+        run: iscc setup.iss
+
+      - name: Upload Setup Installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Excel_Vault_Setup_Installer
+          path: installer/Excel_Vault_Setup.exe
