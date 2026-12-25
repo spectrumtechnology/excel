@@ -18,11 +18,13 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Install PyInstaller
-        run: pip install pyinstaller
+      - name: Install PyInstaller and Inno Setup
+        run: |
+          pip install pyinstaller
+          choco install innosetup -y
 
       - name: Build EXE
-        run: pyinstaller --onefile --windowed --name excel_vault excel_vault.py
+        run: pyinstaller --onefile --windowed --name excel_vault excel-vault.py
 
       - name: Create Inno Setup Script
         run: |
@@ -46,7 +48,7 @@ jobs:
           "@ | Out-File -FilePath setup.iss -Encoding ASCII
 
       - name: Compile Setup.exe
-        run: iscc setup.iss
+        run: '& "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" setup.iss'
 
       - name: Upload Setup Installer
         uses: actions/upload-artifact@v4
